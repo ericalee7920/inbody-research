@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InBody Research Database</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #C8102E; --red-dark: #9e0c24; --red-light: #f5e6e9;
+    --black: #0f0f0f; --gray-dark: #2a2a2a; --gray: #6b6b6b;
+    --gray-light: #e8e8e8; --white: #fafafa; --surface: #ffffff; --radius: 8px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--white); color: var(--black); min-height: 100vh; }
+
+  /* AUTH */
+  #auth-screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--black); position: relative; overflow: hidden; }
+  #auth-screen::before { content: ''; position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(200,16,46,0.15) 0%, transparent 70%); top: -100px; right: -100px; border-radius: 50%; }
+  .auth-box { background: #1a1a1a; border: 1px solid #2e2e2e; border-radius: 16px; padding: 48px; width: 400px; position: relative; z-index: 1; }
+  .auth-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; }
+  .auth-logo-mark { width: 40px; height: 40px; background: var(--red); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 16px; }
+  .auth-logo-text { color: white; font-size: 18px; font-weight: 600; }
+  .auth-logo-sub { color: #666; font-size: 12px; }
+  .auth-title { color: white; font-family: 'DM Serif Display', serif; font-size: 28px; margin-bottom: 8px; }
+  .auth-sub { color: #666; font-size: 14px; margin-bottom: 32px; }
+  .auth-input { width: 100%; padding: 12px 16px; background: #222; border: 1px solid #333; border-radius: var(--radius); color: white; font-family: 'DM Sans', sans-serif; font-size: 14px; margin-bottom: 12px; outline: none; transition: border-color 0.2s; }
+  .auth-input:focus { border-color: var(--red); }
+  .auth-input::placeholder { color: #555; }
+  .auth-btn { width: 100%; padding: 13px; background: var(--red); border: none; border-radius: var(--radius); color: white; font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.2s; margin-top: 8px; }
+  .auth-btn:hover { background: var(--red-dark); }
+  .auth-error { color: #ff6b6b; font-size: 13px; margin-top: 8px; display: none; }
+
+  /* APP */
+  #app { display: none; }
+  .header { background: var(--black); padding: 0 32px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo-mark { width: 32px; height: 32px; background: var(--red); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-weight: 700; font-size: 13px; flex-shrink: 0; }
+  .logo-text { color: white; font-size: 15px; font-weight: 600; }
+  .logo-sep { color: #444; margin: 0 4px; }
+  .logo-sub { color: #888; font-size: 13px; }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .paper-count { color: #666; font-size: 13px; }
+  .paper-count span { color: var(--red); font-weight: 600; }
+  .logout-btn { background: none; border: 1px solid #333; border-radius: 6px; color: #888; font-size: 13px; padding: 6px 12px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+  .logout-btn:hover { border-color: #555; color: white; }
+
+  .layout { display: flex; min-height: calc(100vh - 60px); }
+  .sidebar { width: 260px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--gray-light); padding: 24px 20px; overflow-y: auto; max-height: calc(100vh - 60px); position: sticky; top: 60px; }
+  .sidebar-title { font-size: 10px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--gray); margin-bottom: 12px; }
+  .filter-group { margin-bottom: 20px; }
+  .filter-label { font-size: 12px; font-weight: 600; color: var(--gray-dark); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .filter-label-dot { width: 6px; height: 6px; background: var(--red); border-radius: 50%; }
+  .filter-select { width: 100%; padding: 8px 10px; border: 1px solid var(--gray-light); border-radius: 6px; font-family: 'DM Sans', sans-serif; font-size: 13px; color: var(--black); background: white; outline: none; cursor: pointer; }
+  .filter-select:focus { border-color: var(--red); }
+  .reset-btn { width: 100%; padding: 9px; background: none; border: 1px solid var(--gray-light); border-radius: 6px; color: var(--gray); font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; margin-top: 4px; }
+  .reset-btn:hover { border-color: var(--red); color: var(--red); }
+
+  .main { flex: 1; padding: 28px 32px; overflow: hidden; }
+  .search-bar { display: flex; gap: 10px; margin-bottom: 20px; }
+  .search-input { flex: 1; padding: 11px 16px; border: 1.5px solid var(--gray-light); border-radius: var(--radius); font-family: 'DM Sans', sans-serif; font-size: 14px; outline: none; transition: border-color 0.2s; background: white; }
+  .search-input:focus { border-color: var(--red); }
+  .results-info { color: var(--gray); font-size: 13px; margin-bottom: 16px; }
+  .results-info strong { color: var(--black); }
+
+  .table-wrap { overflow-x: auto; border: 1px solid var(--gray-light); border-radius: var(--radius); background: white; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { background: var(--black); }
+  th { padding: 12px 14px; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: 0.8px; text-transform: uppercase; color: #aaa; white-space: nowrap; }
+  tbody tr { border-bottom: 1px solid var(--gray-light); transition: background 0.15s; cursor: pointer; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #fef5f6; }
+  td { padding: 12px 14px; font-size: 13px; vertical-align: top; }
+  .td-title { font-weight: 500; color: var(--black); max-width: 360px; line-height: 1.5; }
+  .td-title small { display: block; color: var(--gray); font-weight: 400; font-size: 12px; margin-top: 2px; }
+  .td-tags { max-width: 160px; }
+  .tag-pill { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 500; margin: 2px 2px 2px 0; white-space: nowrap; }
+  .tag-div { background: #e8f4fd; color: #1a6fa8; }
+  .tag-out { background: #e8fdf0; color: #1a7a42; }
+  .tag-country { background: #fef3e8; color: #9a5a00; }
+  .tag-model { background: #f3e8fe; color: #6a1a9a; }
+
+  .pagination { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 20px; padding-bottom: 40px; flex-wrap: wrap; }
+  .page-btn { padding: 7px 13px; border: 1px solid var(--gray-light); border-radius: 6px; background: white; font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.2s; color: var(--gray-dark); }
+  .page-btn:hover:not(:disabled) { border-color: var(--red); color: var(--red); }
+  .page-btn.active { background: var(--red); border-color: var(--red); color: white; font-weight: 600; }
+  .page-btn:disabled { opacity: 0.3; cursor: default; }
+
+  /* MODAL */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 200; align-items: flex-start; justify-content: center; padding: 40px 20px; overflow-y: auto; }
+  .modal-bg.open { display: flex; }
+  .modal { background: white; border-radius: 12px; width: 100%; max-width: 760px; padding: 36px; position: relative; margin: auto; }
+  .modal-close { position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 50%; background: var(--gray-light); border: none; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .modal-type { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--red); margin-bottom: 8px; }
+  .modal-title { font-family: 'DM Serif Display', serif; font-size: 22px; line-height: 1.4; color: var(--black); margin-bottom: 16px; }
+  .modal-meta { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--gray-light); }
+  .modal-meta-item { font-size: 13px; color: var(--gray); }
+  .modal-meta-item strong { color: var(--black); font-weight: 500; }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section-title { font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--gray); margin-bottom: 8px; }
+  .modal-abstract { font-size: 14px; line-height: 1.7; color: #333; max-height: 200px; overflow-y: auto; }
+  .modal-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .modal-actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
+  .btn-primary { padding: 10px 20px; background: var(--red); color: white; border: none; border-radius: var(--radius); font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: background 0.2s; }
+  .btn-primary:hover { background: var(--red-dark); }
+  .btn-secondary { padding: 10px 20px; background: white; color: var(--black); border: 1.5px solid var(--gray-light); border-radius: var(--radius); font-size: 14px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; }
+  .btn-secondary:hover { border-color: var(--red); color: var(--red); }
+  .no-results { text-align: center; padding: 60px 20px; color: var(--gray); }
+  .loading { text-align: center; padding: 60px; color: var(--gray); font-size: 14px; }
+
+  @media (max-width: 768px) {
+    .sidebar { display: none; }
+    .main { padding: 16px; }
+    .header { padding: 0 16px; }
+    .logo-sub { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="auth-logo-mark">IB</div>
+      <div><div class="auth-logo-text">InBody</div><div class="auth-logo-sub">Research Database</div></div>
+    </div>
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-sub">Sign in to access the research library</div>
+    <input class="auth-input" id="auth-email" type="email" placeholder="Email address" />
+    <input class="auth-input" id="auth-password" type="password" placeholder="Password" />
+    <button class="auth-btn" onclick="login()">Sign in</button>
+    <div class="auth-error" id="auth-error">Invalid email or password</div>
+  </div>
+</div>
+
+<div id="app">
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-mark">IB</div>
+      <div class="logo-text">InBody<span class="logo-sep">/</span><span class="logo-sub">Research DB</span></div>
+    </div>
+    <div class="header-right">
+      <div class="paper-count">Showing <span id="showing-count">0</span> of <span id="total-count">0</span> papers</div>
+      <button class="logout-btn" onclick="logout()">Sign out</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-title">Filters</div>
+      <div class="filter-group"><div class="filter-label"><span class="filter-label-dot"></span>Division</div><select class="filter-select" id="filter-division" onchange="applyFilters()"><option value="">All Divisions</option></select></div>
+      <div class="filter-group"><div class="filter-label"><span class="filter-label-dot"></span>Country</div><select class="filter-select" id="filter-country" onchange="applyFilters()"><option value="">All Countries</option></select></div>
+      <div class="filter-group"><div class="filter-label"><span class="filter-label-dot"></span>Model</div><select class="filter-select" id="filter-model" onchange="applyFilters()"><option value="">All Models</option></select></div>
+      <div class="filter-group"><div class="filter-label"><span class="filter-label-dot"></span>Outputs</div><select class="filter-select" id="filter-output" onchange="applyFilters()"><option value="">All Outputs</option></select></div>
+      <div class="filter-group"><div class="filter-label"><span class="filter-label-dot"></span>Subject</div><select class="filter-select" id="filter-subject" onchange="applyFilters()"><option value="">All Subjects</option></select></div>
+      <div class="filter-group"><div class="filter-label"><span class="filter-label-dot"></span>Year</div><select class="filter-select" id="filter-year" onchange="applyFilters()"><option value="">All Years</option></select></div>
+      <button class="reset-btn" onclick="resetFilters()">↺ Reset all filters</button>
+    </aside>
+
+    <main class="main">
+      <div class="search-bar">
+        <input class="search-input" id="search-input" type="text" placeholder="Search by title, author, keyword, journal..." />
+      </div>
+      <div class="results-info" id="results-info"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Title / Authors</th><th>Journal</th><th>Year</th><th>Division</th><th>Outputs</th><th>Country</th><th>Model</th></tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+      <div id="no-results" class="no-results" style="display:none"><div style="font-size:40px;margin-bottom:12px">🔍</div><div>No papers found.</div></div>
+      <div class="pagination" id="pagination"></div>
+    </main>
+  </div>
+</div>
+
+<div class="modal-bg" id="modal-bg" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <button class="modal-close" onclick="closeModalBtn()">✕</button>
+    <div class="modal-type" id="m-type"></div>
+    <div class="modal-title" id="m-title"></div>
+    <div class="modal-meta" id="m-meta"></div>
+    <div class="modal-section"><div class="modal-section-title">Abstract</div><div class="modal-abstract" id="m-abstract"></div></div>
+    <div class="modal-section"><div class="modal-section-title">Tags</div><div class="modal-tags" id="m-tags"></div></div>
+    <div class="modal-actions" id="m-actions"></div>
+  </div>
+</div>
+
+<script>
+// ── CONFIG ──────────────────────────────────────────
+const SUPABASE_URL = 'https://tsufdaewwduvfzzuujvs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_3tKcpaqXV9ndAywP_OMDsQ_542dJPvK';
+
+// 로그인 계정 (영업사원 추가 시 여기에 추가)
+const USERS = [
+  { email: 'inbody@inbody.com', password: 'InBody2025!' },
+  { email: 'sales@inbody.com',  password: 'InBody2025!' },
+];
+// ────────────────────────────────────────────────────
+
+const PAGE_SIZE = 30;
+let allData = [], filtered = [], currentPage = 1;
+let searchTimer = null;
+
+// ── AUTH ──
+function login() {
+  const email = document.getElementById('auth-email').value.trim();
+  const pw = document.getElementById('auth-password').value;
+  if (USERS.find(u => u.email === email && u.password === pw)) {
+    sessionStorage.setItem('loggedIn', '1');
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    loadData();
+  } else {
+    document.getElementById('auth-error').style.display = 'block';
+  }
+}
+function logout() { sessionStorage.removeItem('loggedIn'); location.reload(); }
+document.getElementById('auth-password').addEventListener('keydown', e => { if(e.key==='Enter') login(); });
+if (sessionStorage.getItem('loggedIn')) {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadData();
+}
+
+// ── DATA from Supabase ──
+async function sbFetch(params) {
+  const url = `${SUPABASE_URL}/rest/v1/papers?${params}&apikey=${SUPABASE_KEY}`;
+  const r = await fetch(url, { headers: { 'Authorization': `Bearer ${SUPABASE_KEY}`, 'Range-Unit': 'items' } });
+  return r.json();
+}
+
+async function loadData() {
+  document.getElementById('table-body').innerHTML = '<tr><td colspan="7" class="loading">Loading papers...</td></tr>';
+  // Load all data (8k rows, fetch in batches)
+  let all = [], offset = 0, batchSize = 1000;
+  while (true) {
+    const batch = await sbFetch(`select=id,title,author,journal,year,doi,url,abstract,keywords,tags,country,division,model,outputs,treatment,subject,pdf_url&order=id&limit=${batchSize}&offset=${offset}`);
+    if (!batch.length) break;
+    all = all.concat(batch);
+    offset += batchSize;
+    if (batch.length < batchSize) break;
+  }
+  allData = all;
+  document.getElementById('total-count').textContent = allData.length;
+  buildFilters();
+  applyFilters();
+}
+
+function splitTags(str) {
+  if (!str) return [];
+  return str.split(';').map(s => s.trim()).filter(Boolean);
+}
+
+function buildFilters() {
+  const fields = { 'filter-division': 'division', 'filter-country': 'country', 'filter-model': 'model', 'filter-output': 'outputs', 'filter-subject': 'subject' };
+  const collect = {};
+  Object.values(fields).forEach(f => collect[f] = new Set());
+  allData.forEach(d => {
+    Object.entries(fields).forEach(([selId, field]) => splitTags(d[field]).forEach(t => collect[field].add(t)));
+  });
+  Object.entries(fields).forEach(([selId, field]) => {
+    const sel = document.getElementById(selId);
+    [...collect[field]].sort().forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v; sel.appendChild(o); });
+  });
+  const years = [...new Set(allData.map(d => d.year).filter(Boolean))].sort((a,b) => b-a);
+  const ySel = document.getElementById('filter-year');
+  years.forEach(y => { const o = document.createElement('option'); o.value = y; o.textContent = y; ySel.appendChild(o); });
+}
+
+function applyFilters() {
+  const q   = document.getElementById('search-input').value.toLowerCase();
+  const div = document.getElementById('filter-division').value;
+  const cty = document.getElementById('filter-country').value;
+  const mod = document.getElementById('filter-model').value;
+  const out = document.getElementById('filter-output').value;
+  const sub = document.getElementById('filter-subject').value;
+  const yr  = document.getElementById('filter-year').value;
+
+  filtered = allData.filter(d => {
+    if (q   && !`${d.title} ${d.author} ${d.keywords} ${d.journal}`.toLowerCase().includes(q)) return false;
+    if (div && !splitTags(d.division).includes(div)) return false;
+    if (cty && !splitTags(d.country).includes(cty)) return false;
+    if (mod && !splitTags(d.model).includes(mod)) return false;
+    if (out && !splitTags(d.outputs).includes(out)) return false;
+    if (sub && !splitTags(d.subject).includes(sub)) return false;
+    if (yr  && String(d.year) !== yr) return false;
+    return true;
+  });
+  currentPage = 1;
+  document.getElementById('showing-count').textContent = filtered.length;
+  document.getElementById('results-info').innerHTML = `<strong>${filtered.length}</strong> papers found`;
+  document.getElementById('no-results').style.display = filtered.length === 0 ? 'block' : 'none';
+  renderTable(); renderPagination();
+}
+
+document.getElementById('search-input').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(applyFilters, 300);
+});
+
+function resetFilters() {
+  document.getElementById('search-input').value = '';
+  ['filter-division','filter-country','filter-model','filter-output','filter-subject','filter-year'].forEach(id => document.getElementById(id).value = '');
+  applyFilters();
+}
+
+function renderTable() {
+  const start = (currentPage-1)*PAGE_SIZE;
+  const page = filtered.slice(start, start+PAGE_SIZE);
+  const tbody = document.getElementById('table-body');
+  if (!page.length) { tbody.innerHTML = ''; return; }
+  tbody.innerHTML = page.map((d, i) => {
+    const divTags = splitTags(d.division).slice(0,2).map(t=>`<span class="tag-pill tag-div">${t}</span>`).join('');
+    const outTags = splitTags(d.outputs).slice(0,3).map(t=>`<span class="tag-pill tag-out">${t}</span>`).join('');
+    const ctyTags = splitTags(d.country).slice(0,1).map(t=>`<span class="tag-pill tag-country">${t}</span>`).join('');
+    const modTags = splitTags(d.model).slice(0,2).map(t=>`<span class="tag-pill tag-model">${t}</span>`).join('');
+    const authors = d.author ? d.author.split(';')[0].trim()+(d.author.includes(';')?' et al.':'') : '—';
+    return `<tr onclick="openModal(${start+i})">
+      <td class="td-title">${d.title||'—'}<small>${authors}</small></td>
+      <td style="font-size:12px;color:#666;max-width:140px">${d.journal||'—'}</td>
+      <td style="white-space:nowrap">${d.year||'—'}</td>
+      <td class="td-tags">${divTags}</td>
+      <td class="td-tags">${outTags}</td>
+      <td class="td-tags">${ctyTags}</td>
+      <td class="td-tags">${modTags}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderPagination() {
+  const total = Math.ceil(filtered.length/PAGE_SIZE);
+  const pg = document.getElementById('pagination');
+  if (total <= 1) { pg.innerHTML = ''; return; }
+  let html = `<button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>← Prev</button>`;
+  const range = [];
+  for (let i=Math.max(1,currentPage-2); i<=Math.min(total,currentPage+2); i++) range.push(i);
+  if (range[0]>1) html+=`<button class="page-btn" onclick="goPage(1)">1</button>${range[0]>2?'<span style="padding:0 4px;color:#999">…</span>':''}`;
+  range.forEach(p => html+=`<button class="page-btn ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`);
+  if (range[range.length-1]<total) html+=`${range[range.length-1]<total-1?'<span style="padding:0 4px;color:#999">…</span>':''}<button class="page-btn" onclick="goPage(${total})">${total}</button>`;
+  html+=`<button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===total?'disabled':''}>Next →</button>`;
+  pg.innerHTML = html;
+}
+
+function goPage(p) { currentPage=p; renderTable(); renderPagination(); window.scrollTo(0,0); }
+
+function openModal(idx) {
+  const d = filtered[idx];
+  document.getElementById('m-type').textContent = 'Research Article';
+  document.getElementById('m-title').textContent = d.title||'—';
+  document.getElementById('m-abstract').textContent = d.abstract||'No abstract available.';
+  document.getElementById('m-meta').innerHTML = [
+    d.author?`<div class="modal-meta-item"><strong>Authors:</strong> ${d.author}</div>`:'',
+    d.journal?`<div class="modal-meta-item"><strong>Journal:</strong> ${d.journal}</div>`:'',
+    d.year?`<div class="modal-meta-item"><strong>Year:</strong> ${d.year}</div>`:'',
+    d.doi?`<div class="modal-meta-item"><strong>DOI:</strong> ${d.doi}</div>`:'',
+  ].filter(Boolean).join('');
+  const tagGroups = [
+    {label:'Division',items:splitTags(d.division),cls:'tag-div'},
+    {label:'Outputs',items:splitTags(d.outputs),cls:'tag-out'},
+    {label:'Country',items:splitTags(d.country),cls:'tag-country'},
+    {label:'Model',items:splitTags(d.model),cls:'tag-model'},
+  ];
+  document.getElementById('m-tags').innerHTML = tagGroups.map(g=>g.items.map(t=>`<span class="tag-pill ${g.cls}">${g.label}: ${t}</span>`).join('')).join('')||'No tags.';
+  const actions = [];
+  if (d.doi) actions.push(`<a class="btn-primary" href="https://doi.org/${d.doi}" target="_blank">🔗 View Paper</a>`);
+  else if (d.url) actions.push(`<a class="btn-primary" href="${d.url}" target="_blank">🔗 View Paper</a>`);
+  if (d.pdf_url) actions.push(`<a class="btn-primary" href="${d.pdf_url}" target="_blank" download>📄 Download PDF</a>`);
+  actions.push(`<button class="btn-secondary" onclick="copyTitle()">📋 Copy Title</button>`);
+  document.getElementById('m-actions').innerHTML = actions.join('');
+  document.getElementById('modal-bg').classList.add('open');
+}
+function closeModal(e) { if(e.target===document.getElementById('modal-bg')) closeModalBtn(); }
+function closeModalBtn() { document.getElementById('modal-bg').classList.remove('open'); }
+function copyTitle() { navigator.clipboard.writeText(document.getElementById('m-title').textContent); alert('Title copied!'); }
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeModalBtn(); });
+</script>
+</body>
+</html>
